@@ -4,6 +4,7 @@ import 'package:marketing_companion_web/screens/product_detail_page.dart';
 import 'package:marketing_companion_web/theme/app_theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:marketing_companion_web/utils/product_image_urls.dart';
+import 'package:marketing_companion_web/screens/artisan_profile_page.dart';
 
 class DiscoverPage extends StatefulWidget {
   const DiscoverPage({super.key});
@@ -35,6 +36,9 @@ class _DiscoverPageState extends State<DiscoverPage> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _handleInitialDeepLink();
+    });
     productsFuture = fetchProducts();
   }
 
@@ -42,6 +46,49 @@ class _DiscoverPageState extends State<DiscoverPage> {
   void dispose() {
     searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleInitialDeepLink() async {
+    if (!mounted) return;
+    final params = Uri.base.queryParameters;
+    final artisanId = params['artisan']?.trim();
+    final productId = params['product']?.trim();
+
+    if (artisanId != null && artisanId.isNotEmpty) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ArtisanProfilePage(ownerId: artisanId),
+        ),
+      );
+      return;
+    }
+
+    if (productId != null && productId.isNotEmpty) {
+      try {
+        final product = await supabase
+            .from('products')
+            .select('''
+            id, owner_id, title, description, category, price, currency,
+            published_at,
+            product_images (
+              id, storage_path, enhanced_storage_path,
+              is_enhanced_selected, sort_order, alt_text
+            )
+          ''')
+            .eq('id', productId)
+            .eq('status', 'published')
+            .maybeSingle();
+
+        if (!mounted || product == null) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ProductDetailPage(product: product),
+          ),
+        );
+      } catch (e) {
+        debugPrint('DEEP LINK PRODUCT ERROR: $e');
+      }
+    }
   }
 
   Future<List<Map<String, dynamic>>> fetchProducts({

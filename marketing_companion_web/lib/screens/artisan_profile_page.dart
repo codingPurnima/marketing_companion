@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:marketing_companion_web/screens/discover_page.dart';
 import 'package:marketing_companion_web/theme/app_theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -159,7 +160,16 @@ class _ArtisanProfilePageState extends State<ArtisanProfilePage> {
       leading: IconButton(
         icon: const Icon(Icons.arrow_back_rounded),
         color: AppColors.textBody,
-        onPressed: () => Navigator.pop(context),
+        onPressed: () {
+          if (Navigator.canPop(context)) {
+            Navigator.pop(context);
+          } else {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const DiscoverPage()),
+            );
+          }
+        },
       ),
       title: const Text('Artisan Profile', style: AppTextStyles.navBrand),
       bottom: PreferredSize(

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:marketing_companion_web/theme/app_theme.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:marketing_companion_web/screens/artisan_profile_page.dart';
 
 class ArtisanDirectoryPage extends StatefulWidget {
   const ArtisanDirectoryPage({super.key});
@@ -40,13 +41,19 @@ class _ArtisanDirectoryPageState extends State<ArtisanDirectoryPage> {
   }
 
   void openArtisan(Map<String, dynamic> artisan) {
-    final route =
-        '/?artisan=${Uri.encodeComponent(artisan['user_id'].toString())}';
+  final ownerId = artisan['user_id']?.toString() ?? '';
+  if (ownerId.isEmpty) return;
 
-    debugPrint('NAVIGATING TO: $route');
-
-    Navigator.pushNamed(context, route);
-  }
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => ArtisanProfilePage(
+        ownerId: ownerId,
+        artisan: artisan,
+      ),
+    ),
+  );
+}
 
   @override
   Widget build(BuildContext context) {
