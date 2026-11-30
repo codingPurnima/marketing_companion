@@ -817,7 +817,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     }
 
     final productUrl = Uri.https(
-      '20d50b26.marketing-companion.pages.dev',
+      'marketing-companion.pages.dev',
       '/',
       {'product': productId},
     ).toString();

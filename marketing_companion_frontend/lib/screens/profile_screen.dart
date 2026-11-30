@@ -216,7 +216,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     final profileUrl = Uri.parse(
-      'https://20d50b26.marketing-companion.pages.dev/',
+      'https://marketing-companion.pages.dev/',
     ).replace(
       queryParameters: {'artisan': userId},
     );
