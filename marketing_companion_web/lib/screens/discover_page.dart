@@ -589,23 +589,21 @@ class ProductCard extends StatefulWidget {
 class _ProductCardState extends State<ProductCard> {
   bool _hovered = false;
   Future<String?>? _imageFuture;
-String? _imagePathKey;
+  String? _imagePathKey;
 
-Future<String?> _getCachedImageFuture(
-  Map<String, dynamic> image,
-) {
-  final pathKey =
-      '${image['is_enhanced_selected']}|'
-      '${image['enhanced_storage_path']}|'
-      '${image['storage_path']}';
+  Future<String?> _getCachedImageFuture(Map<String, dynamic> image) {
+    final pathKey =
+        '${image['is_enhanced_selected']}|'
+        '${image['enhanced_storage_path']}|'
+        '${image['storage_path']}';
 
-  if (_imageFuture == null || _imagePathKey != pathKey) {
-    _imagePathKey = pathKey;
-    _imageFuture = widget.getProductImage(image);
+    if (_imageFuture == null || _imagePathKey != pathKey) {
+      _imagePathKey = pathKey;
+      _imageFuture = widget.getProductImage(image);
+    }
+
+    return _imageFuture!;
   }
-
-  return _imageFuture!;
-}
 
   @override
   Widget build(BuildContext context) {
@@ -734,7 +732,14 @@ Future<String?> _getCachedImageFuture(
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.headingSmall.copyWith(fontSize: 15),
                 ),
-                const Spacer(),
+                const SizedBox(height: 2),
+                if (product['description'] != null)
+                  Text(
+                    product['description'],
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.bodySmall,
+                  ),
                 if (product['price'] != null)
                   Text(
                     '${product['currency'] ?? 'INR'} ${product['price']}',
