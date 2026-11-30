@@ -16,9 +16,11 @@ class _SignOutDialogState extends State<SignOutDialog> {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      widget.speechService.speak(
-        'Are you sure you want to sign out of your account?',
-      );
+      final isHindi = UiText.isHindi(context);
+      final prompt = isHindi
+          ? 'क्या आप साइन आउट करना चाहते हैं?'
+          : 'Are you sure you want to sign out?';
+      widget.speechService.speak(prompt);
     });
   }
 
