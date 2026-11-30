@@ -20,7 +20,9 @@ Future<void> generateCatalogDraft({
   required void Function(String message) updateMessage,
 }) async {
   if (inputController.text.trim().isEmpty) {
-    updateMessage('Please describe your product first.');
+    const msg = 'Please describe your product first.';
+    updateMessage(msg);
+    await speechService.speak(msg);
     return;
   }
 
@@ -35,7 +37,7 @@ Future<void> generateCatalogDraft({
     descriptionController.text = draft['description']?.toString() ?? '';
     categoryController.text = draft['category']?.toString() ?? 'other';
     priceController.text = draft['price_inr']?.toString() ?? '';
-    
+
     final explicitPrice = draft['price_inr'];
     final suggestedPrice = draft['price_suggestion'] is Map
         ? (draft['price_suggestion'] as Map)['suggested_price_inr']
