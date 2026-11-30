@@ -732,7 +732,7 @@ class _ProductCardState extends State<ProductCard> {
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.headingSmall.copyWith(fontSize: 15),
                 ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 5),
                 if (product['description'] != null)
                   Text(
                     product['description'],
@@ -745,7 +745,7 @@ class _ProductCardState extends State<ProductCard> {
                     '${product['currency'] ?? 'INR'} ${product['price']}',
                     style: AppTextStyles.priceSmall,
                   ),
-                const SizedBox(height: 2),
+                const SizedBox(height: 5),
                 Row(
                   children: [
                     Text(
