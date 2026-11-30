@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../widgets/catalog/voice_assistant_section.dart';
 import '../widgets/catalog/product_tile.dart';
 import '../l10n/generated/app_localizations.dart';
+import '../services/speech_service.dart';
 
 class HomeScreen extends StatelessWidget {
   final List<dynamic> products;
@@ -39,6 +40,8 @@ class HomeScreen extends StatelessWidget {
   final Future<void> Function(String productId, bool publish)
   onUpdatePublication;
 
+  final SpeechService? speechService;
+
   const HomeScreen({
     super.key,
     required this.products,
@@ -67,6 +70,7 @@ class HomeScreen extends StatelessWidget {
     required this.onRetry,
     required this.productItemKeys,
     required this.onUpdatePublication,
+    required this.speechService,
   });
 
   @override
@@ -268,7 +272,8 @@ class HomeScreen extends StatelessWidget {
 
                     final title =
                         product['title']?.toString() ?? l10n.untitledProduct;
-                    final category = product['category']?.toString() ?? l10n.otherCategory;
+                    final category =
+                        product['category']?.toString() ?? l10n.otherCategory;
                     final price = product['price'] ?? product['price_inr'];
                     final productId = product['id']?.toString();
 
@@ -359,6 +364,12 @@ class HomeScreen extends StatelessWidget {
         dialogDescription = l10n.publishProductDescription;
     }
 
+    final isHindi = Localizations.localeOf(context).languageCode == 'hi';
+    final spokenPrompt = isHindi
+        ? '$dialogTitle।'
+        : '$dialogTitle.';
+    speechService?.speak(spokenPrompt);
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -439,7 +450,8 @@ class HomeScreen extends StatelessWidget {
                 final productTitle =
                     product['title']?.toString() ?? l10n.untitledProduct;
 
-                final category = product['category']?.toString() ?? l10n.otherCategory;
+                final category =
+                    product['category']?.toString() ?? l10n.otherCategory;
 
                 final status = product['status']?.toString() ?? 'draft';
 
@@ -470,7 +482,9 @@ class HomeScreen extends StatelessWidget {
                     imageUrl: imageUrl,
                     highlighted: isVoiceMatched,
                     onTap: loading ? null : () => onProductTap(product),
-                    actionLabel: status == 'published' ? l10n.archive : l10n.publish,
+                    actionLabel: status == 'published'
+                        ? l10n.archive
+                        : l10n.publish,
 
                     onAction: loading || productId == null
                         ? null

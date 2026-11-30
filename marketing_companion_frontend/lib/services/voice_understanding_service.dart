@@ -5,11 +5,11 @@ class VoiceUnderstandingService {
   final ApiService apiService;
 
   VoiceUnderstandingService({required this.apiService});
-
   Future<VoiceCommandResult> understandCommand({
     required String transcript,
     String languageHint = 'auto',
     String? contextProductTitle,
+    bool isEditorOpen = false,
   }) async {
     final cleanedTranscript = transcript.trim();
 
@@ -24,6 +24,7 @@ class VoiceUnderstandingService {
         'transcript': cleanedTranscript,
         'language_hint': languageHint,
         'context_product_title': contextProductTitle,
+        'is_editor_open': isEditorOpen,
       },
     );
 

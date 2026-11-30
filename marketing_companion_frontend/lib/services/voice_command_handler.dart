@@ -1,27 +1,15 @@
-
 import '../utils/product_matcher.dart';
-import 'voice_command_service.dart';
 
 class VoiceCommandHandler {
-  final VoiceCommandService commandService;
-
-  VoiceCommandHandler({
-    required this.commandService,
-  });
-
-  VoiceCommand parse(String input) {
-    return commandService.parse(input);
-  }
-
-  List<Map<String, dynamic>> findMatches({
+  List findMatches({
     required String productName,
-    required VoiceCommandType commandType,
+    required String intent,
     required List<dynamic> drafts,
     required List<dynamic> archivedProducts,
   }) {
-    final sourceProducts = switch (commandType) {
-      VoiceCommandType.republish => archivedProducts,
-      VoiceCommandType.find => [...drafts, ...archivedProducts],
+    final sourceProducts = switch (intent) {
+      'republish_product' => archivedProducts,
+      'find_product' || 'share_product' => [...drafts, ...archivedProducts],
       _ => drafts,
     };
 
@@ -31,7 +19,7 @@ class VoiceCommandHandler {
     );
   }
 
-  bool hasAmbiguousMatches(List<Map<String, dynamic>> matches) {
+  bool hasAmbiguousMatches(List matches) {
     if (matches.length < 2) return false;
 
     return (matches[0]['_matchScore'] as double) -
@@ -40,13 +28,14 @@ class VoiceCommandHandler {
   }
 
   bool canExecute({
-    required VoiceCommandType commandType,
+    required String intent,
     required String? status,
   }) {
-    return switch (commandType) {
-      VoiceCommandType.publish => status == 'draft',
-      VoiceCommandType.archive => status == 'published',
-      VoiceCommandType.republish => status == 'archived',
+    return switch (intent) {
+      'publish_product' => status == 'draft',
+      'archive_product' => status == 'published',
+      'republish_product' => status == 'archived',
+      'share_product' => status == 'published',
       _ => true,
     };
   }
