@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:marketing_companion_web/screens/discover_page.dart';
 import 'package:marketing_companion_web/screens/artisan_profile_page.dart';
@@ -19,23 +18,55 @@ Future<void> main() async {
   runApp(const ArtisanDiscoveryApp());
 }
 
-
 class ArtisanDiscoveryApp extends StatelessWidget {
   const ArtisanDiscoveryApp({super.key});
 
-  Widget _initialPage(Uri uri) {
-    final productId = uri.queryParameters['product'];
-    final artisanId = uri.queryParameters['artisan'];
+
+  Uri _effectiveInitialUri() {
+    final base = Uri.base;
+    if (base.queryParameters.isNotEmpty) {
+      return base;
+    }
+    if (base.fragment.isNotEmpty) {
+      final fragUri = Uri.tryParse(
+        base.fragment.startsWith('/') ? base.fragment : '/${base.fragment}',
+      );
+      if (fragUri != null && fragUri.queryParameters.isNotEmpty) {
+        return fragUri;
+      }
+    }
+    return base;
+  }
+
+  List<Route<dynamic>> _buildInitialRoutes(String initialRouteName) {
+    final uri = _effectiveInitialUri();
+    final productId = uri.queryParameters['product']?.trim();
+    final artisanId = uri.queryParameters['artisan']?.trim();
+
+    final routes = <Route<dynamic>>[
+      MaterialPageRoute(
+        settings: const RouteSettings(name: '/'),
+        builder: (_) => const DiscoverPage(),
+      ),
+    ];
 
     if (productId != null && productId.isNotEmpty) {
-      return PublicProductLinkPage(productId: productId);
+      routes.add(
+        MaterialPageRoute(
+          settings: RouteSettings(name: '/?product=$productId'),
+          builder: (_) => PublicProductLinkPage(productId: productId),
+        ),
+      );
+    } else if (artisanId != null && artisanId.isNotEmpty) {
+      routes.add(
+        MaterialPageRoute(
+          settings: RouteSettings(name: '/?artisan=$artisanId'),
+          builder: (_) => ArtisanProfilePage(ownerId: artisanId),
+        ),
+      );
     }
 
-    if (artisanId != null && artisanId.isNotEmpty) {
-      return ArtisanProfilePage(ownerId: artisanId);
-    }
-
-    return const DiscoverPage();
+    return routes;
   }
 
   @override
@@ -44,7 +75,8 @@ class ArtisanDiscoveryApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       title: 'Artisan Marketplace',
       theme: AppTheme.themeData,
-      home: _initialPage(Uri.base),
+      initialRoute: '/',
+      onGenerateInitialRoutes: _buildInitialRoutes,
       onGenerateRoute: (settings) {
         final uri = Uri.parse(settings.name ?? '/');
 
@@ -77,14 +109,10 @@ class ArtisanDiscoveryApp extends StatelessWidget {
 class PublicProductLinkPage extends StatefulWidget {
   final String productId;
 
-  const PublicProductLinkPage({
-    super.key,
-    required this.productId,
-  });
+  const PublicProductLinkPage({super.key, required this.productId});
 
   @override
-  State<PublicProductLinkPage> createState() =>
-      _PublicProductLinkPageState();
+  State<PublicProductLinkPage> createState() => _PublicProductLinkPageState();
 }
 
 class _PublicProductLinkPageState extends State<PublicProductLinkPage> {
