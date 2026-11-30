@@ -1,6 +1,6 @@
 import 'dart:typed_data';
-import 'package:marketing_companion_frontend/utils/handle_voice_cmds.dart';
 import 'package:marketing_companion_frontend/widgets/dialogs/sign_out_dialog.dart';
+
 import '../utils/catalog_actions.dart';
 
 import '../services/api_service.dart';
@@ -13,7 +13,6 @@ import 'package:share_plus/share_plus.dart';
 
 import '../services/image_service.dart';
 import '../services/speech_service.dart';
-import '../services/voice_command_service.dart';
 import '../widgets/catalog/catalog_generation_section.dart';
 import '../widgets/catalog/product_editor_section.dart';
 import '../services/catalog_service.dart';
@@ -24,6 +23,7 @@ import '../models/voice_command_result.dart';
 import '../services/voice_understanding_service.dart';
 import '../providers/locale_provider.dart';
 import '../../l10n/ui_text.dart';
+import '../utils/handle_voice_cmds.dart';
 
 import 'home_screen.dart';
 
@@ -124,7 +124,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
     if (!mounted || voiceMatchedProductId != productId) return;
 
-    await Future.delayed(const Duration(milliseconds: 1800));
+    await Future.delayed(const Duration(milliseconds: 10));
 
     if (!mounted || voiceMatchedProductId != productId) return;
 
@@ -224,7 +224,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
     try {
       await action();
     } catch (e) {
-      _showFeedback(e.toString().replaceFirst('Exception: ', ''));
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      _showFeedback(msg);
+      await speechService.speakError(
+        e,
+        isHindi: widget.localeController.locale.languageCode == 'hi',
+      );
     } finally {
       if (mounted) {
         setState(() => loading = false);
@@ -668,9 +673,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
     voiceUnderstandingService = VoiceUnderstandingService(
       apiService: apiService,
     );
-    voiceCommandHandler = VoiceCommandHandler(
-      commandService: VoiceCommandService(),
-    );
+    voiceCommandHandler = VoiceCommandHandler();
     widget.voiceAssistantController.addListener(_handleVoiceAssistantChanged);
 
     widget.voiceAssistantController.initialize();
@@ -682,27 +685,6 @@ class _CatalogScreenState extends State<CatalogScreen> {
     if (mounted) {
       setState(() {});
     }
-  }
-
-  VoiceCommand _convertGeminiIntent(VoiceCommandResult result) {
-    final type = switch (result.intent) {
-      'add_product' => VoiceCommandType.addProduct,
-      'list_products' => VoiceCommandType.listProducts,
-      'save_draft' => VoiceCommandType.saveDraft,
-      'load_archived_products' => VoiceCommandType.listArchived,
-      'find_product' => VoiceCommandType.find,
-      'edit_product' => VoiceCommandType.edit,
-      'republish_product' => VoiceCommandType.republish,
-      'publish_product' => VoiceCommandType.publish,
-      'archive_product' => VoiceCommandType.archive,
-      _ => VoiceCommandType.unknown,
-    };
-
-    return VoiceCommand(
-      type,
-      productName: result.productQuery,
-      updates: result.updates,
-    );
   }
 
   Future<bool> applyVoiceProductUpdates(
@@ -728,6 +710,26 @@ class _CatalogScreenState extends State<CatalogScreen> {
       priceController.text = updates.price!.toString();
     }
 
+    if (updates.materialsCostInr != null) {
+      materialsCostController.text = updates.materialsCostInr!.toString();
+    }
+
+    if (updates.laborHours != null) {
+      laborHoursController.text = updates.laborHours!.toString();
+    }
+
+    if (updates.laborRateInrPerHr != null) {
+      laborRateController.text = updates.laborRateInrPerHr!.toString();
+    }
+
+    if (updates.packagingCostInr != null) {
+      packagingCostController.text = updates.packagingCostInr!.toString();
+    }
+
+    if (updates.overheadCostInr != null) {
+      overheadCostController.text = updates.overheadCostInr!.toString();
+    }
+
     // Save through the existing catalog workflow.
     await saveDraft();
 
@@ -744,6 +746,33 @@ class _CatalogScreenState extends State<CatalogScreen> {
     return success;
   }
 
+  void applyOpenDraftUpdates(VoiceCommandUpdates updates) {
+    setState(() {
+      if (updates.title != null) titleController.text = updates.title!;
+      if (updates.description != null) {
+        descriptionController.text = updates.description!;
+      }
+      if (updates.category != null) categoryController.text = updates.category!;
+      if (updates.price != null)
+        priceController.text = updates.price!.toString();
+      if (updates.materialsCostInr != null) {
+        materialsCostController.text = updates.materialsCostInr!.toString();
+      }
+      if (updates.laborHours != null) {
+        laborHoursController.text = updates.laborHours!.toString();
+      }
+      if (updates.laborRateInrPerHr != null) {
+        laborRateController.text = updates.laborRateInrPerHr!.toString();
+      }
+      if (updates.packagingCostInr != null) {
+        packagingCostController.text = updates.packagingCostInr!.toString();
+      }
+      if (updates.overheadCostInr != null) {
+        overheadCostController.text = updates.overheadCostInr!.toString();
+      }
+    });
+  }
+
   Future<void> startListening() async {
     await manageVoiceListening(
       speechAvailable: speechAvailable,
@@ -751,10 +780,13 @@ class _CatalogScreenState extends State<CatalogScreen> {
       isListening: isListening,
       voiceInputController: voiceInputController,
       startListening:
-          ({required void Function(String recognizedWords) onResult}) => widget
-              .voiceAssistantController
-              .startListening(onResult: onResult),
-      stopListening: () => widget.voiceAssistantController.stopListening(),
+          ({
+            required void Function(String recognizedWords) onResult,
+            VoidCallback? onSpeechFinished,
+          }) => widget.voiceAssistantController.startListening(
+            onResult: onResult,
+            onSpeechFinished: onSpeechFinished,
+          ),
       onStop: handleVoiceCommand,
       updateState: (fn) {
         if (!mounted) return;
@@ -907,10 +939,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
   Future<void> handleVoiceCommand() async {
     final transcript = voiceInputController.text.trim();
-
     if (transcript.isEmpty || loading) return;
 
-    // Step 1: Ask Gemini to understand the command.
     VoiceCommandResult interpretation;
 
     setState(() {
@@ -925,10 +955,16 @@ class _CatalogScreenState extends State<CatalogScreen> {
             ? 'hi-IN'
             : 'en-IN',
         contextProductTitle: getVoiceContextProductTitle(),
+        isEditorOpen: currentView == CatalogView.editor,
       );
     } catch (e) {
       if (mounted) {
-        _showFeedback(e.toString().replaceFirst('Exception: ', ''));
+        final friendlyText = e.toString().replaceFirst('Exception: ', '');
+        _showFeedback(friendlyText);
+        await speechService.speakError(
+          e,
+          isHindi: widget.localeController.locale.languageCode == 'hi',
+        );
       }
       return;
     } finally {
@@ -937,56 +973,20 @@ class _CatalogScreenState extends State<CatalogScreen> {
       }
     }
 
-    // Step 2: Handle unclear commands.
     if (interpretation.needsClarification) {
       final question =
           interpretation.clarificationQuestion ??
           UiText.get(context, 'clarifyCommand');
-
       _showFeedback(question);
-
       await speechService.speak(question);
       return;
     }
 
-    // Step 3: Convert Gemini's intent into an existing command.
-    final voiceCommand = _convertGeminiIntent(interpretation);
-
-    if (voiceCommand.type == VoiceCommandType.unknown) {
-      const response = 'I could not understand that command. Please try again.';
-
-      _showFeedback(response);
-
-      await speechService.speak(response);
-      return;
-    }
-
-    // Step 4: Product-specific commands must identify a product.
-    final requiresProduct = {
-      VoiceCommandType.find,
-      VoiceCommandType.edit,
-      VoiceCommandType.publish,
-      VoiceCommandType.archive,
-      VoiceCommandType.republish,
-    };
-
-    if (requiresProduct.contains(voiceCommand.type) &&
-        (voiceCommand.productName == null ||
-            voiceCommand.productName!.trim().isEmpty)) {
-      final response = UiText.get(context, 'whichProduct');
-
-      _showFeedback(response);
-
-      await speechService.speak(response);
-      return;
-    }
-
-    // Step 5: Execute through your existing action workflow.
     await processVoiceCommand(
       context: context,
       voiceInputController: voiceInputController,
       voiceCommandHandler: voiceCommandHandler,
-      interpretedCommand: voiceCommand,
+      interpretation: interpretation,
       speechService: speechService,
       runAction: runAction,
       loadDrafts: loadDrafts,
@@ -996,20 +996,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
       publishArchivedProduct: republishArchivedProductForVoice,
       mounted: mounted,
       isEditorMode: currentView == CatalogView.editor,
-      drafts: drafts,
-      archivedProducts: archivedProducts,
       updateMessage: _showFeedback,
       updateVoiceMatchedProductId: (productId) {
         if (!mounted) return;
-
-        setState(() {
-          voiceMatchedProductId = productId;
-        });
-
+        setState(() => voiceMatchedProductId = productId);
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (mounted) {
-            scrollToVoiceMatchedProduct();
-          }
+          if (mounted) scrollToVoiceMatchedProduct();
         });
       },
       goHome: () {
@@ -1020,6 +1012,35 @@ class _CatalogScreenState extends State<CatalogScreen> {
         });
       },
       applyProductUpdates: applyVoiceProductUpdates,
+      applyOpenDraftUpdates: applyOpenDraftUpdates,
+      generateCatalogFromVoice: (catalogText) async {
+        if (currentView != CatalogView.editor) {
+          openAddProduct();
+        }
+        inputController.text = catalogText;
+        await generateCatalog();
+      },
+      suggestPriceByVoice: () async {
+        await recalculatePriceSuggestion();
+        final suggested = priceSuggestion?['suggested_price_inr'];
+        final rationale = priceSuggestion?['rationale']?.toString() ?? '';
+        if (suggested != null) {
+          await speechService.speak(
+            'Suggested price is $suggested rupees. $rationale',
+          );
+        }
+      },
+      enhanceImageByVoice: testEditorImageEnhancement,
+      shareProduct: shareProduct,
+      openProfile: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                ProfileScreen(localeController: widget.localeController),
+          ),
+        );
+      },
       getDrafts: () => drafts,
       getArchivedProducts: () => archivedProducts,
       openAddProduct: openAddProduct,
@@ -1128,14 +1149,19 @@ class _CatalogScreenState extends State<CatalogScreen> {
         onRefresh: () => runAction(loadDrafts),
         onProductTap: openProductEditor,
         onAddProduct: openAddProduct,
-        onProfile: () {
-          Navigator.push(
+        onProfile: () async {
+          await Navigator.push(
             context,
             MaterialPageRoute(
               builder: (_) =>
                   ProfileScreen(localeController: widget.localeController),
             ),
           );
+          if (mounted) {
+            await widget.voiceAssistantController.setLanguage(
+              widget.localeController.locale.languageCode,
+            );
+          }
         },
         onSignOut: _handleSignOut,
         archivedProducts: archivedProducts,
@@ -1148,6 +1174,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         onRetry: () => loadDrafts().catchError((_) {}),
         productItemKeys: productItemKeys,
         onUpdatePublication: updatePublication,
+        speechService: widget.voiceAssistantController.speechService,
       );
     }
 
