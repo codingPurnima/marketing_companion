@@ -85,6 +85,94 @@ class ImageService {
     return storagePath;
   }
 
+  Future<String> replaceProductImage({
+    required String productId,
+    required XFile image,
+    required Uint8List bytes,
+    required String title,
+  }) async {
+    final userId = supabaseClient.auth.currentUser?.id;
+
+    if (userId == null) {
+      throw Exception('Please sign in again.');
+    }
+
+    final originalExtension = image.name.split('.').last.toLowerCase();
+
+    final extension = switch (originalExtension) {
+      'png' => 'png',
+      'webp' => 'webp',
+      'jpeg' => 'jpeg',
+      'jpg' => 'jpg',
+      _ => 'jpg',
+    };
+
+    final contentType = switch (extension) {
+      'png' => 'image/png',
+      'webp' => 'image/webp',
+      _ => 'image/jpeg',
+    };
+
+    final storagePath =
+        '$userId/$productId/${DateTime.now().millisecondsSinceEpoch}.$extension';
+
+    final storage = supabaseClient.storage.from('product-images');
+
+    // 1. Upload the new image first.
+    await storage.uploadBinary(
+      storagePath,
+      bytes,
+      fileOptions: FileOptions(contentType: contentType, upsert: false),
+    );
+
+    try {
+      // 2. Find the existing product image record.
+      final existingRows = await supabaseClient
+          .from('product_images')
+          .select('id, storage_path, enhanced_storage_path')
+          .eq('product_id', productId)
+          .order('sort_order')
+          .limit(1);
+
+      if (existingRows.isNotEmpty) {
+        final existingImage = existingRows.first;
+
+        // 3. Replace the existing image record.
+        await supabaseClient
+            .from('product_images')
+            .update({
+              'storage_path': storagePath,
+              'alt_text': title,
+              'enhancement_status': 'not_requested',
+              'enhanced_storage_path': null,
+              'is_enhanced_selected': false,
+              'sort_order': 0,
+            })
+            .eq('id', existingImage['id']);
+      } else {
+        // 4. If no image record exists, create one.
+        await supabaseClient.from('product_images').insert({
+          'product_id': productId,
+          'storage_path': storagePath,
+          'alt_text': title,
+          'sort_order': 0,
+          'enhancement_status': 'not_requested',
+          'enhanced_storage_path': null,
+          'is_enhanced_selected': false,
+        });
+      }
+    } catch (e) {
+      // The database operation failed. Remove the new upload.
+      try {
+        await storage.remove([storagePath]);
+      } catch (_) {}
+
+      rethrow;
+    }
+
+    return storagePath;
+  }
+
   Future<List<Map<String, dynamic>>> getProductImages(String productId) async {
     final rows = await supabaseClient
         .from('product_images')

@@ -99,8 +99,16 @@ Future<void> saveCatalogDraft({
     }
 
     if (editingProductId != null) {
+      final productId = editingProductId;
+
+      // Replace the image only if the artisan selected a new one.
+      if (selectedImage != null && selectedImageBytes != null) {
+        await uploadProductImage(productId);
+      }
+
+      // Update the product details.
       await catalogService.updateDraft(
-        productId: editingProductId,
+        productId: productId,
         title: title,
         description: description,
         category: category,
@@ -109,10 +117,14 @@ Future<void> saveCatalogDraft({
 
       updateState(() {
         setEditingProductId(null);
+        setSelectedImage(null);
+        setSelectedImageBytes(null);
+
         titleController.clear();
         descriptionController.clear();
         categoryController.text = 'other';
         priceController.clear();
+
         updateMessage('Product updated successfully.');
         onProductUpdated();
       });
@@ -283,7 +295,7 @@ Future<void> uploadCatalogProductImage({
     throw Exception('Please select a product image first.');
   }
 
-  await imageService.uploadProductImage(
+  await imageService.replaceProductImage(
     productId: productId,
     image: image,
     bytes: bytes,
