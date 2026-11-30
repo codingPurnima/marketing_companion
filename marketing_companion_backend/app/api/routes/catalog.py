@@ -31,19 +31,38 @@ from app.services.product_service import (
     update_product,
 )
 
+from app.schemas.catalog import (
+    CatalogDraft,
+    CatalogGenerateRequest,
+    PriceSuggestion,
+    PriceSuggestionRequest,
+)
+from app.services.pricing_service import suggest_product_price
+
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 
 
 @router.post("/generate", response_model=CatalogDraft)
-def generate_catalog_draft(
+async def generate_catalog_draft(
     request: CatalogGenerateRequest,
-    _current_user: Annotated[
-        AuthenticatedUser, Depends(get_current_user)
+    context: Annotated[
+        AuthenticatedContext, Depends(get_current_user)
     ]
 ) -> CatalogDraft:
     try:
-        return generate_catalog(request.product_text)
+        draft = generate_catalog(request.product_text)
+        if request.investments is not None:
+            draft.investments = request.investments
 
+        draft.price_suggestion = await suggest_product_price(
+            context,
+            title=draft.title,
+            description=draft.description,
+            category=draft.category,
+            materials=draft.materials,
+            investments=draft.investments,
+        )
+        return draft
     except CatalogGenerationError as exc:
         if str(exc) == "Gemini API key is not configured.":
             raise HTTPException(
@@ -220,3 +239,20 @@ async def unpublish_product(
             status_code=502,
             detail="Unable to unpublish the product.",
         ) from exc
+
+
+@router.post("/suggest-price", response_model=PriceSuggestion)
+async def get_price_suggestion(
+    request: PriceSuggestionRequest,
+    context: Annotated[
+        AuthenticatedContext, Depends(get_current_user)
+    ],
+) -> PriceSuggestion:
+    return await suggest_product_price(
+        context,
+        title=request.title,
+        description=request.description,
+        category=request.category,
+        materials=request.materials,
+        investments=request.investments,
+    )

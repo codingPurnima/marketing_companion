@@ -35,6 +35,13 @@ Future<void> generateCatalogDraft({
     descriptionController.text = draft['description']?.toString() ?? '';
     categoryController.text = draft['category']?.toString() ?? 'other';
     priceController.text = draft['price_inr']?.toString() ?? '';
+    
+    final explicitPrice = draft['price_inr'];
+    final suggestedPrice = draft['price_suggestion'] is Map
+        ? (draft['price_suggestion'] as Map)['suggested_price_inr']
+        : null;
+    final initialPrice = explicitPrice ?? suggestedPrice;
+    priceController.text = initialPrice?.toString() ?? '';
 
     updateGeneratedDraft(draft);
     updateMessage('Catalog generated. Review the fields before saving.');

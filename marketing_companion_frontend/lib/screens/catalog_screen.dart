@@ -97,6 +97,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
   final ScrollController homeScrollController = ScrollController();
   final Map<String, GlobalKey> productItemKeys = {};
 
+  final materialsCostController = TextEditingController();
+  final laborHoursController = TextEditingController();
+  final laborRateController = TextEditingController();
+  final packagingCostController = TextEditingController();
+  final overheadCostController = TextEditingController();
+
+  Map<String, dynamic>? priceSuggestion;
+  bool suggestingPrice = false;
+
   Future<void> scrollToVoiceMatchedProduct() async {
     final productId = voiceMatchedProductId;
     if (productId == null || !mounted) return;
@@ -134,11 +143,16 @@ class _CatalogScreenState extends State<CatalogScreen> {
       categoryController.text = product['category']?.toString() ?? '';
       priceController.text = product['price']?.toString() ?? '';
 
+      _clearInvestmentAndSuggestionState();
+
       selectedImage = null;
       selectedImageBytes = null;
 
       message = UiText.get(context, 'editingMessage');
     });
+
+    // Optional: fetch a live market price benchmark for the existing product.
+    recalculatePriceSuggestion();
   }
 
   Future<void> selectImage(String productId, String selection) async {
@@ -230,7 +244,12 @@ class _CatalogScreenState extends State<CatalogScreen> {
       speechService: speechService,
       updateGeneratedDraft: (draft) {
         if (!mounted) return;
-        setState(() => generatedDraft = draft);
+        setState(() {
+          generatedDraft = draft;
+          if (draft != null) {
+            _populateInvestmentsFromDraft(draft);
+          }
+        });
       },
       updateMessage: _showFeedback,
     );
@@ -544,6 +563,99 @@ class _CatalogScreenState extends State<CatalogScreen> {
     }
   }
 
+  Map<String, dynamic> _collectInvestmentsPayload() {
+    double parseOrZero(TextEditingController c) =>
+        double.tryParse(c.text.trim()) ?? 0.0;
+
+    final rateText = laborRateController.text.trim();
+    final parsedRate = rateText.isEmpty ? null : double.tryParse(rateText);
+
+    return {
+      'materials_cost_inr': parseOrZero(materialsCostController),
+      'labor_hours': parseOrZero(laborHoursController),
+      'labor_rate_inr_per_hr': parsedRate,
+      'packaging_cost_inr': parseOrZero(packagingCostController),
+      'overhead_cost_inr': parseOrZero(overheadCostController),
+      'desired_margin_pct': 25.0,
+    };
+  }
+
+  void _populateInvestmentsFromDraft(Map<String, dynamic> draft) {
+    final inv = draft['investments'];
+    if (inv is Map) {
+      String numText(dynamic v) => (v is num && v > 0) ? v.toString() : '';
+
+      materialsCostController.text = numText(inv['materials_cost_inr']);
+      laborHoursController.text = numText(inv['labor_hours']);
+      laborRateController.text = numText(inv['labor_rate_inr_per_hr']);
+      packagingCostController.text = numText(inv['packaging_cost_inr']);
+      overheadCostController.text = numText(inv['overhead_cost_inr']);
+    }
+
+    final suggestion = draft['price_suggestion'];
+    priceSuggestion = suggestion is Map
+        ? Map<String, dynamic>.from(suggestion)
+        : null;
+  }
+
+  void _clearInvestmentAndSuggestionState() {
+    materialsCostController.clear();
+    laborHoursController.clear();
+    laborRateController.clear();
+    packagingCostController.clear();
+    overheadCostController.clear();
+    priceSuggestion = null;
+  }
+
+  Future<void> recalculatePriceSuggestion() async {
+    if (suggestingPrice || loading) return;
+
+    final title = titleController.text.trim();
+    if (title.isEmpty) {
+      _showFeedback('Enter a product title first to suggest a price.');
+      return;
+    }
+
+    setState(() => suggestingPrice = true);
+    try {
+      final result = await catalogService.suggestPrice(
+        title: title,
+        description: descriptionController.text.trim(),
+        category: categoryController.text.trim().isEmpty
+            ? 'other'
+            : categoryController.text.trim(),
+        materials: List<dynamic>.from(generatedDraft?['materials'] ?? []),
+        investments: _collectInvestmentsPayload(),
+      );
+
+      if (!mounted) return;
+      if (result is Map) {
+        setState(() {
+          priceSuggestion = Map<String, dynamic>.from(result);
+        });
+      }
+    } catch (e) {
+      _showFeedback(e.toString().replaceFirst('Exception: ', ''));
+    } finally {
+      if (mounted) {
+        setState(() => suggestingPrice = false);
+      }
+    }
+  }
+
+  void applySuggestedPrice() {
+    final suggested = priceSuggestion?['suggested_price_inr'];
+    if (suggested == null) return;
+
+    setState(() {
+      priceController.text = suggested.toString();
+      priceController.selection = TextSelection.collapsed(
+        offset: priceController.text.length,
+      );
+    });
+    _showFeedback('Applied suggested price ₹$suggested.');
+  }
+
   @override
   void initState() {
     super.initState();
@@ -686,6 +798,10 @@ class _CatalogScreenState extends State<CatalogScreen> {
   }
 
   void openAddProduct() {
+    setState(() {
+      _clearInvestmentAndSuggestionState();
+    });
+
     applyCatalogNavigation(
       isEditing: false,
       editingProductId: editingProductId,
@@ -981,6 +1097,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
     descriptionController.dispose();
     categoryController.dispose();
     priceController.dispose();
+    materialsCostController.dispose();
+    laborHoursController.dispose();
+    laborRateController.dispose();
+    packagingCostController.dispose();
+    overheadCostController.dispose();
     widget.voiceAssistantController.removeListener(
       _handleVoiceAssistantChanged,
     );
@@ -1107,6 +1228,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 descriptionController.clear();
                 categoryController.text = 'other';
                 priceController.clear();
+                _clearInvestmentAndSuggestionState();
                 inputController.clear();
 
                 selectedImage = null;
@@ -1126,6 +1248,15 @@ class _CatalogScreenState extends State<CatalogScreen> {
 
             onSelectOriginal: () => selectEditorImage('original'),
             onSelectEnhanced: () => selectEditorImage('enhanced'),
+            laborHoursController: laborHoursController,
+            laborRateController: laborRateController,
+            packagingCostController: packagingCostController,
+            overheadCostController: overheadCostController,
+            priceSuggestion: priceSuggestion,
+            suggestingPrice: suggestingPrice,
+            onRecalculatePrice: recalculatePriceSuggestion,
+            onApplySuggestedPrice: applySuggestedPrice,
+            materialsCostController: materialsCostController,
           ),
 
           const Divider(height: 32),

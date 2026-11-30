@@ -1,4 +1,3 @@
-
 import 'api_service.dart';
 
 class CatalogService {
@@ -91,6 +90,26 @@ class CatalogService {
     return apiService.request(
       '/api/v1/catalog/$productId/publish',
       method: 'PATCH',
+    );
+  }
+
+  Future<dynamic> suggestPrice({
+    required String title,
+    required String description,
+    required String category,
+    required List<dynamic> materials,
+    required Map<String, dynamic> investments,
+  }) {
+    return apiService.request(
+      '/api/v1/catalog/suggest-price',
+      method: 'POST',
+      body: {
+        'title': title,
+        'description': description,
+        'category': category,
+        'materials': materials,
+        'investments': investments,
+      },
     );
   }
 }
