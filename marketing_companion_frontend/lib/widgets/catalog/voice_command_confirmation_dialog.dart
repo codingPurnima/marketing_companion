@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../services/speech_service.dart';
 import '../../l10n/ui_text.dart';
@@ -37,7 +39,7 @@ class VoiceCommandConfirmationDialog extends StatefulWidget {
 
 class _VoiceCommandConfirmationDialogState
     extends State<VoiceCommandConfirmationDialog> {
-@override
+  @override
   void initState() {
     super.initState();
     Future.delayed(const Duration(milliseconds: 1), () {
@@ -45,8 +47,8 @@ class _VoiceCommandConfirmationDialogState
       final isHindi = UiText.isHindi(context);
       final text = isHindi
           ? (widget.publish
-              ? '${widget.title}। क्या आप इस उत्पाद को प्रकाशित करना चाहते हैं?'
-              : '${widget.title}। क्या आप इस उत्पाद को आर्काइव करना चाहते हैं?')
+                ? '${widget.title}। क्या आप इस उत्पाद को प्रकाशित करना चाहते हैं?'
+                : '${widget.title}। क्या आप इस उत्पाद को आर्काइव करना चाहते हैं?')
           : '${widget.title}. Are you sure you want to ${widget.publish ? 'publish' : 'archive'} this product?';
       widget.speechService.speak(text);
     });
@@ -73,11 +75,17 @@ class _VoiceCommandConfirmationDialogState
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context, false),
+          onPressed: () {
+            unawaited(widget.speechService.stopSpeaking());
+            Navigator.pop(context, false);
+          },
           child: Text(UiText.get(context, 'cancel')),
         ),
         ElevatedButton(
-          onPressed: () => Navigator.pop(context, true),
+          onPressed: () {
+            unawaited(widget.speechService.stopSpeaking());
+            Navigator.pop(context, true);
+          },
           child: Text(
             UiText.get(context, widget.publish ? 'publish' : 'archive'),
           ),

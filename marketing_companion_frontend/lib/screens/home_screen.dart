@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../widgets/catalog/voice_assistant_section.dart';
 import '../widgets/catalog/product_tile.dart';
@@ -359,9 +361,7 @@ class HomeScreen extends StatelessWidget {
     }
 
     final isHindi = Localizations.localeOf(context).languageCode == 'hi';
-    final spokenPrompt = isHindi
-        ? '$dialogTitle।'
-        : '$dialogTitle.';
+    final spokenPrompt = isHindi ? '$dialogTitle।' : '$dialogTitle.';
     speechService?.speak(spokenPrompt);
 
     final confirmed = await showDialog<bool>(
@@ -371,11 +371,17 @@ class HomeScreen extends StatelessWidget {
         content: Text(dialogDescription),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
+            onPressed: () {
+              unawaited(speechService?.stopSpeaking());
+              Navigator.pop(dialogContext, false);
+            },
             child: Text(l10n.cancel),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
+            onPressed: () {
+              unawaited(speechService?.stopSpeaking());
+              Navigator.pop(dialogContext, true);
+            },
             child: Text(buttonLabel),
           ),
         ],
