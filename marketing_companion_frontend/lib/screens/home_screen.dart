@@ -176,12 +176,6 @@ class HomeScreen extends StatelessWidget {
                           l10n.couldNotFetchProducts,
                           textAlign: TextAlign.center,
                         ),
-                        const SizedBox(height: 8),
-                        Text(
-                          initialError!,
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
                         const SizedBox(height: 16),
                         FilledButton.icon(
                           onPressed: onRetry,
