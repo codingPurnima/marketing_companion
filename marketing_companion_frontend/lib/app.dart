@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:marketing_companion_frontend/utils/dialog_speech_observer.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/theme.dart';
@@ -71,6 +72,11 @@ class _ArtisanAppState extends State<ArtisanApp> {
               );
             },
           ),
+          navigatorObservers: [
+            DialogSpeechObserver(
+              speechService: voiceAssistantController.speechService,
+            )
+          ],
         );
       },
     );
