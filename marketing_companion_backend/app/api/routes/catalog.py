@@ -29,6 +29,7 @@ from app.services.product_service import (
     save_product_draft,
     update_product_publication,
     update_product,
+    delete_product_image,
 )
 
 from app.schemas.catalog import (
@@ -256,3 +257,25 @@ async def get_price_suggestion(
         materials=request.materials,
         investments=request.investments,
     )
+
+
+@router.delete("/{product_id}/image")
+async def remove_product_image(
+    product_id: str,
+    context: Annotated[
+        AuthenticatedContext,
+        Depends(get_current_user),
+    ],
+):
+    try:
+        return await delete_product_image(context, product_id)
+    except ProductNotFoundError as exc:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found.",
+        ) from exc
+    except ProductServiceError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to delete the product image.",
+        ) from exc

@@ -249,3 +249,49 @@ async def update_product_publication(
         )
 
     return updated[0]
+
+async def delete_product_image(
+    context: AuthenticatedContext,
+    product_id: str,
+) -> dict:
+    # 1. Confirm the product exists and belongs to the authenticated artisan.
+    existing = await _supabase_request(
+        context,
+        "GET",
+        "products",
+        params={
+            "select": "id",
+            "id": f"eq.{product_id}",
+            "owner_id": f"eq.{context.user.id}",
+        },
+    )
+
+    if not isinstance(existing, list) or not existing:
+        raise ProductNotFoundError("Product not found.")
+
+    # 2. Fetch existing image record(s) for this single-image product.
+    image_rows = await _supabase_request(
+        context,
+        "GET",
+        "product_images",
+        params={
+            "select": "id,storage_path,enhanced_storage_path",
+            "product_id": f"eq.{product_id}",
+        },
+    )
+
+    # 3. Delete the product_images row(s) from Postgres.
+    await _supabase_request(
+        context,
+        "DELETE",
+        "product_images",
+        params={
+            "product_id": f"eq.{product_id}",
+        },
+    )
+
+    return {
+        "deleted": True,
+        "product_id": product_id,
+        "removed_images": image_rows if isinstance(image_rows, list) else [],
+    }
