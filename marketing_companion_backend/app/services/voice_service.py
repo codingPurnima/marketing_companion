@@ -100,7 +100,11 @@ def understand_voice_command(
     except VoiceUnderstandingError:
         raise
     except CatalogGenerationError as exc:
-        raise VoiceUnderstandingError(str(exc)) from exc
+        raise VoiceUnderstandingError(
+            str(exc),
+            provider_status_code=exc.provider_status_code,
+        ) from exc
+    
     except ValidationError as exc:
         raise VoiceUnderstandingError(
             "Gemini returned an invalid command structure."
@@ -111,6 +115,10 @@ def understand_voice_command(
             provider_status_code=exc.code,
         ) from exc
     except Exception as exc:
+        print(
+            f"Voice understanding unexpected error: "
+            f"{type(exc).__name__}: {exc}"
+        )
         raise VoiceUnderstandingError(
             "Unable to understand the voice command."
         ) from exc
