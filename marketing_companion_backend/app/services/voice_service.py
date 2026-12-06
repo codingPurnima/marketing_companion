@@ -1,3 +1,5 @@
+from http.client import HTTPException
+
 import edge_tts
 from google.genai import types, errors
 from pydantic import ValidationError
@@ -12,6 +14,9 @@ from app.schemas.voice import (
     VoiceCommandResult,
 )
 
+import logging
+
+logger = logging.getLogger(__name__)
 
 SYSTEM_INSTRUCTIONS = """
 You are the intelligent voice assistant for an artisan marketing companion app.
@@ -97,30 +102,33 @@ def understand_voice_command(
 
         return VoiceCommandResult.model_validate_json(response.text)
 
-    except VoiceUnderstandingError:
-        raise
-    except CatalogGenerationError as exc:
-        raise VoiceUnderstandingError(
-            str(exc),
-            provider_status_code=exc.provider_status_code,
-        ) from exc
-    
-    except ValidationError as exc:
-        raise VoiceUnderstandingError(
-            "Gemini returned an invalid command structure."
-        ) from exc
-    except errors.APIError as exc:
-        raise VoiceUnderstandingError(
-            "Gemini is temporarily unavailable.",
-            provider_status_code=exc.code,
-        ) from exc
-    except Exception as exc:
-        print(
-            f"Voice understanding unexpected error: "
-            f"{type(exc).__name__}: {exc}"
+    except VoiceUnderstandingError as exc:
+        logger.exception(
+            "Voice understanding failed. Provider status: %s",
+            exc.provider_status_code,
         )
-        raise VoiceUnderstandingError(
-            "Unable to understand the voice command."
+
+        if str(exc) == "Gemini API key is not configured.":
+            raise HTTPException(
+                status_code=503,
+                detail="Voice understanding is not configured.",
+            ) from exc
+
+        if exc.provider_status_code == 503:
+            raise HTTPException(
+                status_code=503,
+                detail="AI service is temporarily unavailable.",
+            ) from exc
+
+        if exc.provider_status_code == 429:
+            raise HTTPException(
+                status_code=429,
+                detail="AI service rate limit reached.",
+            ) from exc
+
+        raise HTTPException(
+            status_code=502,
+            detail="Unable to understand the voice command.",
         ) from exc
 
 
