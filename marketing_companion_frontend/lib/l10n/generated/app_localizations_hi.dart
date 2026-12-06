@@ -21,7 +21,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get hindi => 'हिंदी';
 
   @override
-  String get appTitle => 'कारीगर कैटलॉग';
+  String get appTitle => 'कलाकार कैटलॉग';
 
   @override
   String get signIn => 'लॉग इन करें';
@@ -81,7 +81,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get couldNotFetchProducts => 'आपके उत्पाद लोड नहीं हो सके।';
 
   @override
-  String get tryAgain => 'फिर कोशिश करें';
+  String get tryAgain => 'फिर प्रयास करें';
 
   @override
   String get noActiveProducts => 'अभी कोई सक्रिय उत्पाद नहीं है';
@@ -149,7 +149,7 @@ class AppLocalizationsHi extends AppLocalizations {
       'यह आर्काइव किया गया उत्पाद फिर से ग्राहकों को दिखाई देगा।';
 
   @override
-  String get profileTitle => 'मेरी कारीगर प्रोफ़ाइल';
+  String get profileTitle => 'मेरी प्रोफ़ाइल';
 
   @override
   String get shareProfile => 'प्रोफ़ाइल शेयर करें';
@@ -159,16 +159,16 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get profileDescription =>
-      'इस जानकारी से ग्राहक आपको खोज और संपर्क कर सकते हैं।';
+      'इस जानकारी से ग्राहक आपको संपर्क कर सकते हैं।';
 
   @override
-  String get publicName => 'सार्वजनिक नाम';
+  String get publicName => 'नाम';
 
   @override
   String get bio => 'परिचय';
 
   @override
-  String get craft => 'कारीगरी';
+  String get craft => 'कला';
 
   @override
   String get district => 'ज़िला';
@@ -183,7 +183,7 @@ class AppLocalizationsHi extends AppLocalizations {
   String get saveProfile => 'प्रोफ़ाइल सेव करें';
 
   @override
-  String get createPublicProfile => 'अपनी सार्वजनिक कारीगर प्रोफ़ाइल बनाएँ।';
+  String get createPublicProfile => 'अपनी सार्वजनिक प्रोफ़ाइल बनाएँ।';
 
   @override
   String get profileLoaded => 'आपकी प्रोफ़ाइल लोड हो गई है।';
@@ -193,11 +193,11 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get profileLoadFailed =>
-      'प्रोफ़ाइल लोड नहीं हो सकी। कृपया फिर कोशिश करें।';
+      'प्रोफ़ाइल लोड नहीं हो सकी। कृपया फिर प्रयास करें।';
 
   @override
   String get profileSaveFailed =>
-      'प्रोफ़ाइल सेव नहीं हो सकी। कृपया फिर कोशिश करें।';
+      'प्रोफ़ाइल सेव नहीं हो सकी। कृपया फिर प्रयास करें।';
 
   @override
   String get fieldRequired => 'यह जानकारी देना आवश्यक है।';
@@ -213,9 +213,9 @@ class AppLocalizationsHi extends AppLocalizations {
   String get shareProfileTitle => 'मेरी प्रोफ़ाइल';
 
   @override
-  String get shareProfileText =>
-      'मेरे हस्तनिर्मित उत्पाद और कारीगर प्रोफ़ाइल देखें:';
+  String get shareProfileText => 'मेरे हस्तनिर्मित उत्पाद और प्रोफ़ाइल देखें:';
 
   @override
-  String get shareFailed => 'प्रोफ़ाइल शेयर नहीं हो सकी। कृपया फिर कोशिश करें।';
+  String get shareFailed =>
+      'प्रोफ़ाइल शेयर नहीं हो सकी। कृपया फिर प्रयास करें।';
 }
