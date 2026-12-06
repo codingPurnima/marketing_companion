@@ -112,4 +112,11 @@ class CatalogService {
       },
     );
   }
+
+  Future<dynamic> deleteProductImage(String productId) {
+    return apiService.request(
+      '/api/v1/catalog/$productId/image',
+      method: 'DELETE',
+    );
+  }
 }

@@ -39,6 +39,8 @@ class ProductEditorSection extends StatefulWidget {
   final VoidCallback onRecalculatePrice;
   final VoidCallback onApplySuggestedPrice;
 
+  final VoidCallback onDeleteSavedImage;
+
   const ProductEditorSection({
     super.key,
     required this.titleController,
@@ -69,6 +71,7 @@ class ProductEditorSection extends StatefulWidget {
     required this.packagingCostController,
     required this.priceSuggestion,
     required this.suggestingPrice,
+    required this.onDeleteSavedImage,
   });
 
   @override
@@ -335,7 +338,7 @@ class _ProductEditorSectionState extends State<ProductEditorSection> {
             ],
           ),
         ),
-        
+
         if (widget.priceSuggestion != null) ...[
           const SizedBox(height: 12),
           _buildPriceSuggestionCard(context),
@@ -419,6 +422,13 @@ class _ProductEditorSectionState extends State<ProductEditorSection> {
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ),
+
+          const SizedBox(height: 8),
+          TextButton.icon(
+            onPressed: widget.loading ? null : widget.onDeleteSavedImage,
+            icon: const Icon(Icons.delete_outline),
+            label: Text(t('removeImage')),
+          ),
         ],
 
         const SizedBox(height: 16),

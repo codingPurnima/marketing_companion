@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'package:marketing_companion_frontend/widgets/dialogs/sign_out_dialog.dart';
 
@@ -1111,6 +1112,64 @@ class _CatalogScreenState extends State<CatalogScreen> {
     });
   }
 
+  Future<void> deleteSavedImage() async {
+    final productId = editingProductId;
+    if (productId == null || loading) return;
+
+    final isHindi = UiText.isHindi(context);
+    final confirmTitle = isHindi ? 'फोटो हटाएं?' : 'Delete image?';
+    final confirmBody = isHindi
+        ? 'क्या आप वाकई इस उत्पाद की मौजूदा फोटो हटाना चाहते हैं?'
+        : 'Are you sure you want to delete this product\'s saved image?';
+
+    unawaited(speechService.speak('$confirmTitle $confirmBody'));
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(confirmTitle),
+        content: Text(confirmBody),
+        actions: [
+          TextButton(
+            onPressed: () {
+              unawaited(speechService.stopSpeaking());
+              Navigator.pop(dialogContext, false);
+            },
+            child: Text(UiText.get(context, 'cancel')),
+          ),
+          FilledButton(
+            onPressed: () {
+              unawaited(speechService.stopSpeaking());
+              Navigator.pop(dialogContext, true);
+            },
+            child: Text(UiText.get(context, 'removeImage')),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+
+    await deleteSavedCatalogProductImage(
+      catalogService: catalogService,
+      runAction: runAction,
+      loadDrafts: loadDrafts,
+      updateMessage: _showFeedback,
+      productId: productId,
+      clearEditorSavedImage: () {
+        if (!mounted) return;
+        setState(() {
+          draftImageComparisons.remove(productId);
+          draftImageUrls.remove(productId);
+          draftImagePaths.remove(productId);
+          draftImageIds.remove(productId);
+          selectedImage = null;
+          selectedImageBytes = null;
+        });
+      },
+    );
+  }
+
   @override
   void dispose() {
     inputController.dispose();
@@ -1284,6 +1343,8 @@ class _CatalogScreenState extends State<CatalogScreen> {
             onRecalculatePrice: recalculatePriceSuggestion,
             onApplySuggestedPrice: applySuggestedPrice,
             materialsCostController: materialsCostController,
+
+            onDeleteSavedImage: deleteSavedImage,
           ),
 
           const Divider(height: 32),

@@ -444,3 +444,20 @@ void returnCatalogHome({
   updateHomeView();
   updateMessage('');
 }
+
+
+Future<void> deleteSavedCatalogProductImage({
+  required CatalogService catalogService,
+  required Future<void> Function(Future<void> Function() action) runAction,
+  required Future<void> Function() loadDrafts,
+  required void Function(String message) updateMessage,
+  required void Function() clearEditorSavedImage,
+  required String productId,
+}) async {
+  await runAction(() async {
+    await catalogService.deleteProductImage(productId);
+    clearEditorSavedImage();
+    updateMessage('Product image deleted.');
+    await loadDrafts();
+  });
+}
