@@ -231,4 +231,18 @@ class ImageService {
       body: {'selection': selection},
     );
   }
+
+  Future<List<Map<String, dynamic>>> getProductImagesForProducts(
+  List<String> productIds,
+) async {
+  if (productIds.isEmpty) return [];
+
+  final response = await supabaseClient
+      .from('product_images')
+      .select('id, product_id, storage_path')
+      .inFilter('product_id', productIds)
+      .order('sort_order');
+
+  return List<Map<String, dynamic>>.from(response);
+}
 }

@@ -124,6 +124,9 @@ Future<void> saveCatalogDraft({
         price: price,
       );
 
+      // Refresh catalog data before navigating home.
+      await loadDrafts();
+
       updateState(() {
         setEditingProductId(null);
         setSelectedImage(null);
@@ -138,7 +141,6 @@ Future<void> saveCatalogDraft({
         onProductUpdated();
       });
 
-      await loadDrafts();
       return;
     }
 
@@ -219,26 +221,57 @@ Future<void> loadCatalogDrafts({
   final imageIds = <String, String>{};
   final comparisons = <String, Map<String, dynamic>>{};
 
-  for (final item in result) {
-    if (item is! Map || item['id'] == null) continue;
+  // Collect valid product IDs.
+  final productIds = result
+      .where((item) => item is Map && item['id'] != null)
+      .map((item) => item['id'].toString())
+      .toList();
 
-    final productId = item['id'].toString();
+  // Fetch image records for all products in one database query.
+  final imageRows = await imageService.getProductImagesForProducts(productIds);
 
-    try {
-      final imageRows = await imageService.getProductImages(productId);
+  // Group all image records by product ID.
+  final imagesByProduct = <String, List<Map<String, dynamic>>>{};
 
-      if (imageRows.isEmpty) continue;
+  for (final image in imageRows) {
+    final productId = image['product_id']?.toString();
+    if (productId == null) continue;
 
-      final image = imageRows.first;
+    imagesByProduct.putIfAbsent(productId, () => []).add(image);
+  }
+
+  // Preserve the existing behavior: use the first image by sort_order.
+  final productsWithImages = <MapEntry<String, Map<String, dynamic>>>[];
+
+  for (final productId in productIds) {
+    final images = imagesByProduct[productId];
+
+    if (images == null || images.isEmpty) continue;
+
+    final image = images.first;
+    final imageId = image['id']?.toString();
+    final path = image['storage_path']?.toString();
+
+    if (imageId == null || path == null) continue;
+
+    imageIds[productId] = imageId;
+    paths[productId] = path;
+
+    productsWithImages.add(MapEntry(productId, image));
+  }
+
+  // Fetch independent image comparisons concurrently.
+  await Future.wait(
+    productsWithImages.map((entry) async {
+      final productId = entry.key;
+      final image = entry.value;
       final imageId = image['id'].toString();
-      final path = image['storage_path'].toString();
 
-      imageIds[productId] = imageId;
-      paths[productId] = path;
+      try {
+        final comparison = await imageService.getImageComparison(imageId);
 
-      final comparison = await imageService.getImageComparison(imageId);
+        if (comparison is! Map) return;
 
-      if (comparison is Map) {
         final comparisonData = Map<String, dynamic>.from(comparison);
         comparisons[productId] = comparisonData;
 
@@ -251,11 +284,13 @@ Future<void> loadCatalogDrafts({
         if (selectedUrl != null) {
           urls[productId] = selectedUrl.toString();
         }
+      } catch (e) {
+        debugPrint(
+          'Could not load image comparison for product $productId: $e',
+        );
       }
-    } catch (e) {
-      debugPrint('Could not load image for product $productId: $e');
-    }
-  }
+    }),
+  );
 
   await loadArchivedProducts();
 
@@ -444,7 +479,6 @@ void returnCatalogHome({
   updateHomeView();
   updateMessage('');
 }
-
 
 Future<void> deleteSavedCatalogProductImage({
   required CatalogService catalogService,

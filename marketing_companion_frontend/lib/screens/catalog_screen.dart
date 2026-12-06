@@ -1081,36 +1081,60 @@ class _CatalogScreenState extends State<CatalogScreen> {
     }
   }
 
-  Future<void> selectEditorImage(String selection) async {
-    final productId = editingProductId;
+Future<void> selectEditorImage(String selection) async {
+  final productId = editingProductId;
 
-    if (productId == null) return;
+  if (productId == null) return;
 
-    final imageId = draftImageIds[productId];
+  final imageId = draftImageIds[productId];
 
-    if (imageId == null) {
-      _showFeedback('Could not find the product image record.');
-      return;
-    }
-
-    if (selection == 'enhanced' &&
-        draftImageComparisons[productId]?['enhanced_url'] == null) {
-      _showFeedback('Enhance the image before selecting this version.');
-      return;
-    }
-
-    await runAction(() async {
-      await imageService.selectImage(imageId: imageId, selection: selection);
-
-      await loadDrafts();
-
-      _showFeedback(
-        selection == 'enhanced'
-            ? UiText.get(context, 'enhancedSelected')
-            : UiText.get(context, 'ori'),
-      );
-    });
+  if (imageId == null) {
+    _showFeedback('Could not find the product image record.');
+    return;
   }
+
+  final comparison = draftImageComparisons[productId];
+
+  if (selection == 'enhanced' &&
+      comparison?['enhanced_url'] == null) {
+    _showFeedback('Enhance the image before selecting this version.');
+    return;
+  }
+
+  await runAction(() async {
+    await imageService.selectImage(
+      imageId: imageId,
+      selection: selection,
+    );
+
+    if (!mounted) return;
+
+    final updatedComparison = Map<String, dynamic>.from(
+      comparison ?? {},
+    );
+
+    updatedComparison['selected_image'] = selection;
+
+    final selectedUrl = selection == 'enhanced'
+        ? updatedComparison['enhanced_url']
+        : updatedComparison['original_url'];
+
+    setState(() {
+      draftImageComparisons[productId] = updatedComparison;
+
+      if (selectedUrl != null) {
+        draftImageUrls[productId] = selectedUrl.toString();
+      }
+    });
+
+    _showFeedback(
+      selection == 'enhanced'
+          ? UiText.get(context, 'enhancedSelected')
+          : UiText.get(context, 'ori'),
+    );
+  });
+}
+
 
   Future<void> deleteSavedImage() async {
     final productId = editingProductId;
